@@ -1,0 +1,1053 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content="StockPulse Agent — a transparent, rules-based research agent for tokenized stock themes on Base. Brief it with a goal, risk tolerance, and time horizon; it compares every candidate, explains the trade-offs, and proposes an allocation to test in a $1,000 paper portfolio. Synthetic demo data — not financial advice." />
+    <meta property="og:title" content="StockPulse Agent — Base Stocks Maxxing" />
+    <meta property="og:description" content="Rules-based tokenized stock research on Base: momentum and risk scores, an agent that explains its trade-offs, and a $1,000 paper portfolio simulator. Synthetic demo data — not financial advice." />
+    <meta property="og:type" content="website" />
+    <link rel="icon" href="data:," />
+    <title>StockPulse Agent — Base Stocks Maxxing</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+
+      :root {
+        --bg: #f4f6fb;
+        --bg-2: #e9edf7;
+        --surface: #ffffff;
+        --surface-2: #eef1f9;
+        --ink: #0a1122;
+        --ink-2: #47536e;
+        --ink-3: #7c87a0;
+        --line: #d8deee;
+        --base: #0052ff;
+        --base-ink: #ffffff;
+        --base-soft: #e3ebff;
+        --up: #0a8f5f;
+        --down: #d92d20;
+        --warn: #b54708;
+        --warn-soft: #fef3e2;
+        --shadow: 0 10px 30px rgba(10, 25, 80, .08);
+        --radius: 16px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #060a18;
+          --bg-2: #0a1024;
+          --surface: #0d152e;
+          --surface-2: #131d3d;
+          --ink: #eef2ff;
+          --ink-2: #a7b1cc;
+          --ink-3: #6d7894;
+          --line: #22305a;
+          --base: #4d7cff;
+          --base-ink: #ffffff;
+          --base-soft: #16265c;
+          --up: #2fce8f;
+          --down: #ff6b5e;
+          --warn: #ffb35c;
+          --warn-soft: #33240d;
+          --shadow: 0 10px 30px rgba(0, 0, 0, .35);
+        }
+      }
+
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        line-height: 1.5;
+        -webkit-font-smoothing: antialiased;
+      }
+      h1, h2, h3, .display { font-family: "Archivo", -apple-system, sans-serif; letter-spacing: -.01em; }
+      .mono { font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace; }
+      a { color: var(--base); }
+
+      .wrap { max-width: 1180px; margin: 0 auto; padding: 0 20px; }
+
+      /* ---------- top bar ---------- */
+      .topbar {
+        position: sticky; top: 0; z-index: 40;
+        background: color-mix(in srgb, var(--bg) 88%, transparent);
+        backdrop-filter: blur(10px);
+        border-bottom: 1px solid var(--line);
+      }
+      .topbar-in { display: flex; align-items: center; gap: 14px; padding: 10px 0; flex-wrap: wrap; }
+      .brand { display: flex; align-items: center; gap: 10px; font-family: "Archivo", sans-serif; font-weight: 800; font-size: 1.05rem; }
+      .brand-mark {
+        width: 34px; height: 34px; border-radius: 10px; background: var(--base); color: #fff;
+        display: grid; place-items: center; font-size: 18px; flex: none;
+      }
+      .brand small { display: block; font-family: -apple-system, sans-serif; font-weight: 500; font-size: .68rem; color: var(--ink-3); letter-spacing: .04em; }
+      .topbar nav { display: flex; gap: 4px; margin-left: auto; flex-wrap: wrap; }
+      .topbar nav a {
+        color: var(--ink-2); text-decoration: none; font-size: .86rem; font-weight: 600;
+        padding: 8px 10px; border-radius: 8px; min-height: 2.25rem; display: inline-flex; align-items: center;
+      }
+      .topbar nav a:hover { color: var(--ink); background: var(--surface-2); }
+
+      .btn {
+        appearance: none; border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+        border-radius: 10px; padding: 8px 14px; font: inherit; font-size: .88rem; font-weight: 600;
+        cursor: pointer; display: inline-flex; align-items: center; gap: 8px; justify-content: center;
+      }
+      .btn:hover { border-color: var(--ink-3); }
+      .btn.primary { background: var(--base); border-color: var(--base); color: var(--base-ink); }
+      .btn.primary:hover { filter: brightness(1.08); }
+      .btn.small { padding: 5px 10px; font-size: .8rem; min-height: 2rem; border-radius: 8px; }
+      .btn.active { background: var(--base-soft); border-color: var(--base); color: var(--base); }
+      .btn:disabled { opacity: .55; cursor: default; }
+
+      /* ---------- hero ---------- */
+      .hero { padding: 44px 0 8px; }
+      .hero-grid { display: grid; grid-template-columns: 1.5fr 1fr; gap: 28px; align-items: start; }
+      .hero h1 { font-size: clamp(2rem, 5vw, 3.3rem); line-height: 1.04; margin: 0 0 14px; font-weight: 800; }
+      .hero h1 .accent { color: var(--base); }
+      .hero p.lede { font-size: 1.06rem; color: var(--ink-2); margin: 0 0 20px; max-width: 56ch; }
+      .hero-cta { display: flex; gap: 10px; flex-wrap: wrap; }
+      .badge-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+      .badge {
+        font-size: .74rem; font-weight: 700; letter-spacing: .03em; padding: 5px 10px; border-radius: 999px;
+        background: var(--surface-2); color: var(--ink-2); border: 1px solid var(--line);
+      }
+      .badge.blue { background: var(--base-soft); color: var(--base); border-color: transparent; }
+      .badge.warn { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
+
+      .hero-card {
+        background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+        padding: 20px; box-shadow: var(--shadow);
+      }
+      .hero-card h3 { margin: 0 0 8px; font-size: .95rem; }
+      .hero-card h3:not(:first-child) { margin-top: 18px; }
+      .how-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 9px; }
+      .how-list li { display: flex; gap: 10px; font-size: .85rem; color: var(--ink-2); }
+      .how-list .n { flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--base-soft); color: var(--base); display: grid; place-items: center; font-weight: 800; font-size: .72rem; font-family: "Archivo", sans-serif; margin-top: 1px; }
+      .how-list b { color: var(--ink); }
+      .net-rows { display: flex; flex-direction: column; gap: 6px; font-size: .85rem; }
+      .net-row { display: flex; justify-content: space-between; gap: 10px; background: var(--surface-2); border-radius: 10px; padding: 8px 12px; }
+      .net-row .k { color: var(--ink-2); font-weight: 600; }
+      .net-row .v { font-family: "IBM Plex Mono", monospace; font-weight: 600; text-align: right; }
+      .net-row .v.ok { color: var(--up); } .net-row .v.bad { color: var(--down); }
+      .net-note { font-size: .76rem; color: var(--ink-3); margin-top: 8px; }
+      .wallet-actions { display: none; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+      .wallet-actions.show { display: flex; }
+      .wallet-box { margin-top: 16px; border-top: 1px dashed var(--line); padding-top: 14px; }
+      .wallet-status { font-size: .82rem; color: var(--ink-2); margin-top: 8px; word-break: break-all; }
+      .wallet-status .ok { color: var(--up); font-weight: 700; }
+      .wallet-status .bad { color: var(--down); font-weight: 700; }
+
+      /* ---------- sections ---------- */
+      section { padding: 34px 0 6px; }
+      .sec-head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-bottom: 6px; }
+      .sec-head h2 { margin: 0; font-size: 1.55rem; font-weight: 800; }
+      .sec-head .step {
+        font-family: "IBM Plex Mono", monospace; font-size: .78rem; font-weight: 600; color: var(--base);
+        background: var(--base-soft); padding: 3px 9px; border-radius: 999px;
+      }
+      .sec-sub { color: var(--ink-2); margin: 0 0 18px; max-width: 70ch; font-size: .95rem; }
+
+      .demo-note {
+        background: var(--warn-soft); color: var(--warn); border-radius: 12px; padding: 10px 14px;
+        font-size: .85rem; font-weight: 600; margin-bottom: 18px; display: flex; gap: 8px; align-items: flex-start;
+      }
+
+      /* ---------- market ---------- */
+      .controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 18px; }
+      .search {
+        flex: 1 1 220px; display: flex; align-items: center; gap: 8px; background: var(--surface);
+        border: 1px solid var(--line); border-radius: 10px; padding: 0 12px;
+      }
+      .search input { border: 0; background: transparent; color: var(--ink); font: inherit; font-size: .92rem; width: 100%; padding: 9px 0; outline: none; }
+      .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+      .chip {
+        border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); border-radius: 999px;
+        padding: 6px 13px; font: inherit; font-size: .82rem; font-weight: 600; cursor: pointer; min-height: 2.25rem;
+      }
+      .chip.active { background: var(--base); border-color: var(--base); color: #fff; }
+      select.sort {
+        border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 10px;
+        padding: 8px 10px; font: inherit; font-size: .86rem; font-weight: 600;
+      }
+
+      .market-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(255px, 1fr)); gap: 14px; }
+      .stock-card {
+        background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+        padding: 16px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 10px;
+      }
+      .stock-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+      .ticker { font-family: "Archivo", sans-serif; font-weight: 800; font-size: 1.15rem; }
+      .stock-name { font-size: .8rem; color: var(--ink-3); }
+      .theme-tag { font-size: .68rem; font-weight: 700; background: var(--surface-2); color: var(--ink-2); padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
+      .price { font-family: "IBM Plex Mono", monospace; font-size: 1.3rem; font-weight: 600; }
+      .chg { font-family: "IBM Plex Mono", monospace; font-size: .85rem; font-weight: 600; }
+      .chg.up { color: var(--up); } .chg.down { color: var(--down); }
+      .spark { width: 100%; height: 52px; display: block; }
+      .score-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      .score label { display: flex; justify-content: space-between; font-size: .72rem; font-weight: 700; color: var(--ink-2); margin-bottom: 4px; }
+      .bar { height: 7px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+      .bar i { display: block; height: 100%; border-radius: 99px; background: var(--base); }
+      .bar.risk i { background: var(--warn); }
+      .card-actions { display: flex; gap: 8px; margin-top: auto; }
+      .card-actions .btn { flex: 1; }
+      .empty-msg { color: var(--ink-3); padding: 24px 0; text-align: center; grid-column: 1 / -1; }
+
+      /* ---------- agent ---------- */
+      .agent-layout { display: grid; grid-template-columns: 320px 1fr; gap: 16px; align-items: start; }
+      .panel {
+        background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+        padding: 18px; box-shadow: var(--shadow);
+      }
+      .panel h3 { margin: 0 0 10px; font-size: 1rem; }
+      .watch-list { display: flex; flex-direction: column; gap: 6px; }
+      .watch-item {
+        display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; cursor: pointer;
+        background: var(--surface-2); border: 1px solid transparent; border-radius: 10px; padding: 8px 12px;
+        font: inherit; color: var(--ink); min-height: 2.75rem;
+      }
+      .watch-item.active { border-color: var(--base); background: var(--base-soft); }
+      .watch-item .t { font-weight: 800; font-family: "Archivo", sans-serif; }
+      .watch-item .p { margin-left: auto; font-family: "IBM Plex Mono", monospace; font-size: .82rem; color: var(--ink-2); }
+      .watch-empty { font-size: .86rem; color: var(--ink-3); }
+      .agent-output { font-size: .95rem; }
+      .agent-output .agent-tag {
+        display: inline-block; font-size: .72rem; font-weight: 800; letter-spacing: .05em; color: var(--base);
+        background: var(--base-soft); border-radius: 999px; padding: 3px 10px; margin-bottom: 10px;
+      }
+      .agent-output h3 { font-size: 1.2rem; margin: 0 0 8px; }
+      .agent-output p { margin: 0 0 10px; color: var(--ink-2); }
+      .agent-output p b, .agent-output li b { color: var(--ink); }
+      .agent-output ul { margin: 0 0 10px; padding-left: 20px; color: var(--ink-2); }
+      .agent-output li { margin-bottom: 5px; }
+      .verdict {
+        border-radius: 12px; padding: 12px 14px; font-size: .9rem; font-weight: 600; margin-top: 12px;
+        background: var(--surface-2);
+      }
+
+      /* ---------- agent plan ---------- */
+      .plan-form { display: grid; grid-template-columns: repeat(3, 1fr) auto; gap: 12px; align-items: end; margin-bottom: 16px; }
+      .field label { display: block; font-size: .78rem; font-weight: 700; color: var(--ink-2); margin-bottom: 5px; }
+      .field select { width: 100%; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 10px; padding: 8px 10px; font: inherit; font-size: .88rem; font-weight: 600; }
+      .plan-steps { display: flex; flex-direction: column; gap: 16px; }
+      .plan-step h4 { margin: 0 0 6px; font-size: .92rem; }
+      .plan-step p { margin: 0; font-size: .9rem; color: var(--ink-2); }
+      .plan-step ul { margin: 0; padding-left: 18px; color: var(--ink-2); font-size: .9rem; }
+      .fit-wrap { overflow-x: auto; }
+      .fit-table { width: 100%; min-width: 430px; border-collapse: collapse; font-size: .83rem; }
+      .fit-table th, .fit-table td { text-align: left; padding: 6px 6px; border-bottom: 1px solid var(--line); }
+      .fit-table th { font-size: .7rem; letter-spacing: .04em; color: var(--ink-3); }
+      .fit-table td.num, .fit-table th.num { text-align: right; font-family: "IBM Plex Mono", monospace; }
+      .fit-table tr.off td { color: var(--ink-3); }
+      .tag-sel { font-size: .7rem; font-weight: 800; color: var(--up); }
+      .tag-off { font-size: .72rem; font-weight: 600; color: var(--ink-3); }
+      .read-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; font-size: .88rem; color: var(--ink-2); }
+      .read-list b { color: var(--ink); display: block; font-size: .92rem; margin-bottom: 2px; }
+      /* ---------- portfolio ---------- */
+      .pf-layout { display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px; align-items: start; }
+      .slider-row { display: grid; grid-template-columns: 86px 1fr 74px; gap: 12px; align-items: center; padding: 7px 0; border-bottom: 1px dashed var(--line); }
+      .slider-row:last-of-type { border-bottom: 0; }
+      .slider-row .t { font-weight: 800; font-family: "Archivo", sans-serif; font-size: .92rem; }
+      .slider-row .t small { display: block; font-family: -apple-system, sans-serif; font-weight: 500; color: var(--ink-3); font-size: .68rem; }
+      .slider-row output { font-family: "IBM Plex Mono", monospace; font-size: .85rem; text-align: right; }
+      input[type="range"] { width: 100%; accent-color: var(--base); min-height: 2.25rem; }
+      .preset-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0 4px; }
+      .total-warn { font-size: .83rem; color: var(--warn); font-weight: 600; min-height: 1.3em; margin-top: 8px; }
+      .donut-wrap { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+      .legend { font-size: .83rem; display: flex; flex-direction: column; gap: 4px; }
+      .legend div { display: flex; align-items: center; gap: 8px; }
+      .legend .dot { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+      .legend .amt { margin-left: auto; font-family: "IBM Plex Mono", monospace; color: var(--ink-2); padding-left: 14px; }
+      .meter { margin-top: 16px; }
+      .meter label { display: flex; justify-content: space-between; font-size: .8rem; font-weight: 700; color: var(--ink-2); margin-bottom: 5px; }
+      .meter .bar { height: 10px; }
+      .rebalance { margin-top: 16px; background: var(--surface-2); border-radius: 12px; padding: 12px 14px; font-size: .88rem; }
+      .rebalance h4 { margin: 0 0 6px; font-size: .9rem; }
+      .rebalance ul { margin: 0; padding-left: 18px; color: var(--ink-2); }
+      .big-num { font-family: "IBM Plex Mono", monospace; font-size: 1.6rem; font-weight: 600; }
+
+      /* ---------- strategy card / checklist ---------- */
+      .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+      .strategy-card {
+        border-radius: var(--radius); padding: 22px; color: #fff;
+        background: linear-gradient(135deg, #0038c9 0%, #0052ff 55%, #2f6bff 100%);
+        box-shadow: var(--shadow);
+      }
+      .strategy-card h3 { margin: 0 0 4px; font-size: 1.25rem; }
+      .strategy-card .sub { font-size: .82rem; opacity: .85; margin-bottom: 14px; }
+      .strategy-card table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+      .strategy-card td { padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,.22); }
+      .strategy-card td:last-child { text-align: right; font-family: "IBM Plex Mono", monospace; }
+      .strategy-card .foot { margin-top: 14px; font-size: .75rem; opacity: .8; }
+      .copy-row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+      .copy-status { font-size: .83rem; color: var(--up); font-weight: 600; align-self: center; }
+
+      /* ---------- methodology / footer ---------- */
+      .method { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+      .method .panel h3 { font-size: .95rem; }
+      .method p { font-size: .86rem; color: var(--ink-2); margin: 0; }
+      .disclaimer {
+        margin: 30px 0 40px; border: 1px solid var(--line); border-radius: var(--radius);
+        background: var(--surface); padding: 18px 20px; font-size: .84rem; color: var(--ink-2);
+      }
+      .disclaimer b { color: var(--ink); }
+      footer { padding: 0 0 34px; color: var(--ink-3); font-size: .8rem; text-align: center; }
+
+      @media (max-width: 860px) {
+        .hero-grid, .agent-layout, .pf-layout, .two-col { grid-template-columns: 1fr; }
+        .topbar nav { order: 3; width: 100%; }
+        .plan-form { grid-template-columns: 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="wrap topbar-in">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">◉</div>
+          <div>StockPulse Agent<small>BASE STOCKS MAXXING · HACKATHON BUILD</small></div>
+        </div>
+        <nav aria-label="Main navigation">
+          <a href="#market">Market</a>
+          <a href="#agent">Agent</a>
+          <a href="#portfolio">Portfolio</a>
+          <a href="#strategy">Strategy</a>
+          <a href="#method">Method</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <!-- HERO -->
+      <div class="hero">
+        <div class="hero-grid">
+          <div>
+            <div class="badge-row">
+              <span class="badge blue">Reads Base mainnet (read-only)</span>
+              <span class="badge">Tokenized Stocks</span>
+              <span class="badge warn">Demo — not financial advice</span>
+            </div>
+            <h1>Tokenized stock research, <span class="accent">explained by a rules-based agent</span>, in a paper simulation — no real funds.</h1>
+            <p class="lede">StockPulse Agent studies tokenized stock themes on Base — momentum, risk, and diversification — with a transparent, rules-based research agent. Give it a goal, a risk tolerance, and a time horizon, and it compares every candidate, explains the trade-offs, and proposes an allocation you can test in a $1,000 paper portfolio. No trade execution, no profit promises.</p>
+            <div class="hero-cta">
+              <a class="btn primary" href="#market" style="text-decoration:none">View the Demo Market</a>
+              <a class="btn" href="#portfolio" style="text-decoration:none">Build a Paper Portfolio</a>
+            </div>
+          </div>
+          <div class="hero-card">
+            <h3>How it works</h3>
+            <ol class="how-list">
+              <li><span class="n">1</span><span><b>Explore the demo market.</b> Eight tokenized stock themes with momentum and risk scores computed from a synthetic dataset.</span></li>
+              <li><span class="n">2</span><span><b>Brief the agent.</b> Set a goal, risk tolerance, and horizon — the rules-based agent compares every candidate and explains its trade-offs.</span></li>
+              <li><span class="n">3</span><span><b>Test it on paper.</b> Apply the proposed allocation to the $1,000 simulator and copy a strategy card. No real funds ever move.</span></li>
+            </ol>
+            <h3>Base Network — live read-only check</h3>
+            <div class="net-rows">
+              <div class="net-row"><span class="k">Network</span><span class="v">Base Mainnet · 8453</span></div>
+              <div class="net-row"><span class="k">RPC status</span><span class="v" id="net-status">Checking…</span></div>
+              <div class="net-row"><span class="k">Latest block</span><span class="v" id="net-block">—</span></div>
+              <div class="net-row"><span class="k">Gas price</span><span class="v" id="net-gas">—</span></div>
+            </div>
+            <p class="net-note">Read live from the public Base RPC (<span class="mono">mainnet.base.org</span>) — the only live data on this page. Stock prices remain a synthetic demo dataset.</p>
+            <div style="margin-top:10px"><button class="btn small" id="net-refresh" type="button">Refresh network data</button></div>
+            <div class="wallet-box">
+              <button class="btn primary" id="wallet-btn" type="button" style="width:100%">Connect Wallet (Read-Only)</button>
+              <div class="wallet-status" id="wallet-status">Wallet not connected yet. This connection only reads your address, network, and Base ETH balance — it never requests a signature or transaction.</div>
+              <div class="wallet-actions" id="wallet-actions">
+                <button class="btn small" id="wallet-switch" type="button">Switch to Base</button>
+                <a class="btn small" id="wallet-scan" href="#" target="_blank" rel="noopener" style="text-decoration:none">View on Basescan</a>
+                <button class="btn small" id="wallet-disconnect" type="button">Disconnect</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MARKET -->
+      <section id="market">
+        <div class="sec-head"><span class="step">01</span><h2>Market Dashboard</h2></div>
+        <p class="sec-sub">Eight tokenized stock themes rendered from a synthetic demo dataset. Momentum and risk scores are computed from each card's generated price series — see the Method section for the exact formulas.</p>
+        <div class="demo-note"><span aria-hidden="true">⚠</span><span><b>Synthetic demo dataset.</b> Every price and chart on this page is generated sample data for product demonstration — <b>not live market prices and not a snapshot of real market data</b>. Do not use it as the basis for investment decisions.</span></div>
+        <div class="controls">
+          <label class="search">
+            <span aria-hidden="true">⌕</span>
+            <input id="search" type="search" placeholder="Search ticker or company name…" aria-label="Search stocks" />
+          </label>
+          <div class="chips" id="theme-chips" role="group" aria-label="Filter by theme">
+            <button class="chip active" type="button" data-theme="all">All</button>
+            <button class="chip" type="button" data-theme="AI & Chip">AI &amp; Chip</button>
+            <button class="chip" type="button" data-theme="Big Tech">Big Tech</button>
+            <button class="chip" type="button" data-theme="EV & Energy">EV &amp; Energy</button>
+            <button class="chip" type="button" data-theme="Crypto">Crypto</button>
+          </div>
+          <select class="sort" id="sort" aria-label="Sort by">
+            <option value="momentum">Highest momentum</option>
+            <option value="change">Largest last-step change</option>
+            <option value="price">Highest price</option>
+            <option value="risk">Lowest risk</option>
+            <option value="az">Ticker A–Z</option>
+          </select>
+        </div>
+        <div class="market-grid" id="market-grid"></div>
+      </section>
+
+      <!-- AGENT -->
+      <section id="agent">
+        <div class="sec-head"><span class="step">02</span><h2>Agent Panel</h2></div>
+        <p class="sec-sub">The rules-based research agent works two ways: it explains any watchlist stock in plain language, and it turns a goal, a risk tolerance, and a time horizon into a compared, explained paper allocation. It runs on the transparent scoring rules in the Method section over the synthetic demo dataset — it is not an AI model, and its output is not a prediction.</p>
+        <div class="agent-layout">
+          <div class="panel">
+            <h3>Watchlist</h3>
+            <div class="watch-list" id="watch-list"></div>
+            <p class="watch-empty" id="watch-empty">Your watchlist is empty. Add stocks from the market cards above.</p>
+            <div style="margin-top:14px; display:flex; gap:8px; flex-wrap:wrap">
+              <button class="btn small" id="watch-all" type="button">Load sample watchlist</button>
+              <button class="btn small" id="watch-clear" type="button">Clear</button>
+            </div>
+          </div>
+          <div class="panel agent-output" id="agent-output" aria-live="polite"></div>
+        </div>
+        <div class="panel" style="margin-top:16px">
+          <h3>Plan with the Agent</h3>
+          <p style="margin:0 0 14px; font-size:.9rem; color:var(--ink-2)">Tell the rules-based agent what you are aiming for. It scores all eight names against your brief, compares the candidates side by side, explains the trade-offs, and proposes a paper allocation.</p>
+          <form class="plan-form" id="plan-form">
+            <div class="field">
+              <label for="plan-goal">Goal</label>
+              <select id="plan-goal">
+                <option value="balanced" selected>Balanced growth</option>
+                <option value="preserve">Capital preservation</option>
+                <option value="growth">Maximum growth (learning)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="plan-risk">Risk tolerance</label>
+              <select id="plan-risk">
+                <option value="conservative">Conservative</option>
+                <option value="moderate" selected>Moderate</option>
+                <option value="aggressive">Aggressive</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="plan-horizon">Time horizon</label>
+              <select id="plan-horizon">
+                <option value="short">Under 1 year</option>
+                <option value="mid" selected>1–3 years</option>
+                <option value="long">Over 3 years</option>
+              </select>
+            </div>
+            <button class="btn primary" type="submit">Run Agent Analysis</button>
+          </form>
+          <div id="plan-output" aria-live="polite">
+            <p class="watch-empty" style="margin:0">Set your brief above and run the analysis. The agent compares every candidate, shows its reasoning step by step, and ends with an allocation you can apply to the simulator in one click.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- PORTFOLIO -->
+      <section id="portfolio">
+        <div class="sec-head"><span class="step">03</span><h2>Portfolio Builder — $1,000 Simulation</h2></div>
+        <p class="sec-sub">Drag the sliders to build your allocation. All figures are a paper educational simulation — no real funds move, and past performance (even demo data) does not guarantee future results.</p>
+        <div class="pf-layout">
+          <div class="panel">
+            <h3>Allocation</h3>
+            <div id="sliders"></div>
+            <div class="preset-row">
+              <button class="btn small" type="button" data-preset="equal">Equal Weight</button>
+              <button class="btn small" type="button" data-preset="growth">Growth Tilt</button>
+              <button class="btn small" type="button" data-preset="defensive">Defensive</button>
+              <button class="btn small" type="button" data-preset="clear">Reset</button>
+            </div>
+            <div class="total-warn" id="total-warn"></div>
+          </div>
+          <div class="panel">
+            <h3>Simulation Summary</h3>
+            <div class="donut-wrap">
+              <svg id="donut" width="150" height="150" viewBox="0 0 150 150" role="img" aria-label="Portfolio allocation donut chart"></svg>
+              <div class="legend" id="legend"></div>
+            </div>
+            <div class="meter">
+              <label><span>Diversification Score</span><span class="mono" id="div-score">0 / 100</span></label>
+              <div class="bar"><i id="div-bar" style="width:0%"></i></div>
+            </div>
+            <div class="meter">
+              <label><span>Portfolio Risk (weighted)</span><span class="mono" id="risk-score">0 / 100</span></label>
+              <div class="bar risk"><i id="risk-bar" style="width:0%"></i></div>
+            </div>
+            <div class="meter">
+              <label><span>Portfolio Momentum (weighted)</span><span class="mono" id="mom-score">0 / 100</span></label>
+              <div class="bar"><i id="mom-bar" style="width:0%"></i></div>
+            </div>
+            <div class="rebalance">
+              <h4>Agent Rebalance Suggestions</h4>
+              <ul id="rebalance-list"></ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- STRATEGY CARD -->
+      <section id="strategy">
+        <div class="sec-head"><span class="step">04</span><h2>Strategy Card</h2></div>
+        <p class="sec-sub">The strategy card summarizes your paper portfolio in one shareable view — the allocation, the scores behind it, and the reasoning, ready to copy as text.</p>
+        <div class="two-col">
+          <div>
+            <div class="strategy-card" id="strategy-card">
+              <h3>StockPulse Strategy Card</h3>
+              <div class="sub">Paper $1,000 portfolio · Tokenized stock themes on Base · Synthetic demo dataset</div>
+              <table id="strategy-table"></table>
+              <div class="foot" id="strategy-foot"></div>
+            </div>
+            <div class="copy-row">
+              <button class="btn primary" id="copy-btn" type="button">Copy Strategy Summary</button>
+              <span class="copy-status" id="copy-status" role="status"></span>
+            </div>
+          </div>
+          <div class="panel">
+            <h3>How to read this card</h3>
+            <ul class="read-list">
+              <li><b>Weights are normalized</b>The percentages always add up to 100% of the paper $1,000, even if your sliders total more or less — the simulator rescales them proportionally.</li>
+              <li><b>Scores describe the demo series</b>Diversification, risk, and momentum are computed from the synthetic price series on this page using the formulas in the Method section. They describe sample data, not real securities.</li>
+              <li><b>Paper only — no real funds</b>Nothing on this page executes a trade, accepts a deposit, or moves money. The wallet connection is read-only and is never used by the simulator.</li>
+              <li><b>Copy it anywhere</b>The copy button produces a plain-text version of the card — allocation, scores, and disclaimer included — for notes, posts, or documentation.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- METHODOLOGY -->
+      <section id="method">
+        <div class="sec-head"><span class="step">05</span><h2>Methodology &amp; Limitations</h2></div>
+        <p class="sec-sub">Transparent about how the numbers on this page are made.</p>
+        <div class="method">
+          <div class="panel"><h3>Momentum Score (0–100)</h3><p>Momentum = 50 + 4 × (full 30-point trend return, %) + 2 × (latest daily change, %), clamped to 2–98. A high score means the synthetic trend rises consistently — a description of sample data, not a buy signal.</p></div>
+          <div class="panel"><h3>Risk Score (0–100)</h3><p>Risk = standard deviation of the 29 daily returns in the synthetic series (in %) × 26, clamped to 5–97. Wilder generated swings produce a higher score.</p></div>
+          <div class="panel"><h3>Diversification</h3><p>Diversification = (1 − (HHI − ⅛) / (1 − ⅛)) × 100, where HHI is the Herfindahl index (sum of squared portfolio weights). An even spread across all eight names scores 100; a single-name portfolio scores 0.</p></div>
+          <div class="panel"><h3>Data Source</h3><p>Synthetic demo dataset: the price series are generated in-page from fixed seeds and sample parameters. They are not real prices and not a snapshot of any actual trading day. A production version would need a licensed market-data feed with timestamps — none is used here. The only live data on this page is the Base network status read from the public Base RPC.</p></div>
+        </div>
+        <div class="disclaimer">
+          <b>Important disclaimer.</b> StockPulse Agent is a research and education tool built for the Base Stocks Maxxing hackathon. All prices, scores, and explanations on this page are based on a <b>synthetic demo dataset</b> — generated sample values, not live market data and not real historical prices. This content is <b>not financial advice, not a buy/sell recommendation, and not a promise of profit</b>. This app does not execute any trades, does not accept deposits, and its wallet connection is read-only (address, network, and Base ETH balance only — no signatures or transactions). Tokenized stock trading may be restricted by jurisdiction — including unavailable to users in the United States — and always carries a risk of loss. Do your own research (DYOR) and consult a licensed financial advisor before making decisions.
+        </div>
+      </section>
+    </main>
+
+    <footer>StockPulse Agent · Built for Base Stocks Maxxing · Synthetic demo data — not financial advice.</footer>
+
+    <script>
+      "use strict";
+
+      /* ============ SYNTHETIC DEMO DATA (generated sample values — NOT live or historical prices) ============ */
+      // Price series are deterministic (seeded) so the demo is always consistent.
+      function seededRand(seed) {
+        var s = seed % 2147483647;
+        if (s <= 0) s += 2147483646;
+        return function () { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+      }
+
+      var STOCKS = [
+        { ticker: "AAPL", name: "Apple Inc.",        theme: "Big Tech",     price: 272.40, seed: 11, drift: 0.0016, vol: 0.011, blurb: "Consumer tech giant; the tokenization theme beginners know best." },
+        { ticker: "NVDA", name: "NVIDIA Corp.",      theme: "AI & Chip",    price: 182.15, seed: 23, drift: 0.0042, vol: 0.024, blurb: "Center of the AI & GPU theme; among the strongest momentum profiles in the demo set." },
+        { ticker: "MSFT", name: "Microsoft Corp.",   theme: "Big Tech",     price: 512.30, seed: 37, drift: 0.0012, vol: 0.009, blurb: "Cloud + enterprise AI; the most stable demo profile among Big Tech." },
+        { ticker: "AMZN", name: "Amazon.com Inc.",   theme: "Big Tech",     price: 228.60, seed: 41, drift: 0.0021, vol: 0.014, blurb: "E-commerce and AWS; moderate demo momentum with medium volatility." },
+        { ticker: "META", name: "Meta Platforms",    theme: "Big Tech",     price: 662.10, seed: 53, drift: 0.0028, vol: 0.017, blurb: "Social media + open AI; demo trend rising with fairly wide swings." },
+        { ticker: "TSLA", name: "Tesla Inc.",        theme: "EV & Energy",  price: 445.80, seed: 67, drift: 0.0010, vol: 0.031, blurb: "EV and energy; one of the highest-volatility names in the demo set." },
+        { ticker: "GOOGL", name: "Alphabet Inc.",    theme: "Big Tech",     price: 318.25, seed: 71, drift: 0.0018, vol: 0.012, blurb: "Search, cloud, and Gemini AI; a balanced demo character." },
+        { ticker: "COIN", name: "Coinbase Global",   theme: "Crypto",       price: 268.90, seed: 83, drift: 0.0030, vol: 0.028, blurb: "Crypto exchange that is also home to the Base ecosystem; the highest risk score in this demo set — sensitive to crypto sentiment." }
+      ];
+      var COLORS = { AAPL:"#5b8def", NVDA:"#76b900", MSFT:"#00a4ef", AMZN:"#ff9900", META:"#0082fb", TSLA:"#e31937", GOOGL:"#34a853", COIN:"#0052ff" };
+
+      // Build a 30-point synthetic series ending at the sample price.
+      STOCKS.forEach(function (s) {
+        var rnd = seededRand(s.seed * 997 + 13);
+        var rets = [], i, r;
+        for (i = 0; i < 29; i++) { r = s.drift + (rnd() - 0.5) * 2 * s.vol; rets.push(r); }
+        var pts = [s.price], acc = s.price;
+        for (i = rets.length - 1; i >= 0; i--) { acc = acc / (1 + rets[i]); pts.unshift(acc); }
+        s.series = pts;
+        s.change = rets[rets.length - 1] * 100;
+        // momentum: overall trend + latest return
+        var totalRet = (pts[pts.length - 1] / pts[0] - 1) * 100;
+        s.momentum = Math.max(2, Math.min(98, Math.round(50 + totalRet * 4 + s.change * 2)));
+        // risk: return volatility
+        var mean = rets.reduce(function (a, b) { return a + b; }, 0) / rets.length;
+        var varr = rets.reduce(function (a, b) { return a + (b - mean) * (b - mean); }, 0) / rets.length;
+        var sd = Math.sqrt(varr) * 100;
+        s.risk = Math.max(5, Math.min(97, Math.round(sd * 26)));
+      });
+      var BY = {};
+      STOCKS.forEach(function (s) { BY[s.ticker] = s; });
+
+      function fmtUSD(n) { return "$" + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+      function fmtPct(n) { return (n >= 0 ? "+" : "") + n.toFixed(2) + "%"; }
+
+      function sparkSVG(s) {
+        var w = 240, h = 52, pad = 3;
+        var min = Math.min.apply(null, s.series), max = Math.max.apply(null, s.series);
+        var range = (max - min) || 1;
+        var pts = s.series.map(function (v, i) {
+          var x = pad + (i / (s.series.length - 1)) * (w - pad * 2);
+          var y = h - pad - ((v - min) / range) * (h - pad * 2);
+          return x.toFixed(1) + "," + y.toFixed(1);
+        }).join(" ");
+        var col = s.change >= 0 ? "var(--up)" : "var(--down)";
+        var last = pts.split(" ").pop().split(",");
+        return '<svg class="spark" viewBox="0 0 ' + w + " " + h + '" preserveAspectRatio="none" aria-hidden="true">' +
+          '<polyline points="' + pts + '" fill="none" stroke="' + col + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>' +
+          '<circle cx="' + last[0] + '" cy="' + last[1] + '" r="3" fill="' + col + '"/></svg>';
+      }
+
+      /* ============ MARKET ============ */
+      var state = { theme: "all", query: "", sort: "momentum", watch: ["NVDA", "MSFT", "COIN"], selected: "NVDA" };
+      var alloc = { AAPL: 15, NVDA: 20, MSFT: 15, AMZN: 10, META: 10, TSLA: 5, GOOGL: 15, COIN: 10 };
+
+      function renderMarket() {
+        var grid = document.getElementById("market-grid");
+        var list = STOCKS.filter(function (s) {
+          if (state.theme !== "all" && s.theme !== state.theme) return false;
+          var q = state.query.trim().toLowerCase();
+          if (q && s.ticker.toLowerCase().indexOf(q) === -1 && s.name.toLowerCase().indexOf(q) === -1) return false;
+          return true;
+        });
+        list.sort(function (a, b) {
+          if (state.sort === "momentum") return b.momentum - a.momentum;
+          if (state.sort === "change") return b.change - a.change;
+          if (state.sort === "price") return b.price - a.price;
+          if (state.sort === "risk") return a.risk - b.risk;
+          return a.ticker < b.ticker ? -1 : 1;
+        });
+        if (!list.length) { grid.innerHTML = '<p class="empty-msg">No stocks match your filter. Try a different keyword.</p>'; return; }
+        grid.innerHTML = list.map(function (s) {
+          var inWatch = state.watch.indexOf(s.ticker) !== -1;
+          return '<article class="stock-card">' +
+            '<div class="stock-top"><div><div class="ticker">' + s.ticker + '</div><div class="stock-name">' + s.name + '</div></div>' +
+            '<span class="theme-tag">' + s.theme + '</span></div>' +
+            '<div><span class="price">' + fmtUSD(s.price) + '</span> <span class="chg ' + (s.change >= 0 ? "up" : "down") + '">' + fmtPct(s.change) + ' last demo step</span></div>' +
+            sparkSVG(s) +
+            '<div class="score-row">' +
+              '<div class="score"><label><span>Momentum</span><span class="mono">' + s.momentum + '</span></label><div class="bar"><i style="width:' + s.momentum + '%"></i></div></div>' +
+              '<div class="score"><label><span>Risk</span><span class="mono">' + s.risk + '</span></label><div class="bar risk"><i style="width:' + s.risk + '%"></i></div></div>' +
+            '</div>' +
+            '<div class="card-actions">' +
+              '<button class="btn small' + (inWatch ? " active" : "") + '" type="button" data-watch="' + s.ticker + '">' + (inWatch ? "✓ In Watchlist" : "+ Watchlist") + '</button>' +
+              '<button class="btn small" type="button" data-analyze="' + s.ticker + '">Agent Analysis</button>' +
+            '</div></article>';
+        }).join("");
+      }
+
+      document.getElementById("market-grid").addEventListener("click", function (e) {
+        var w = e.target.closest("[data-watch]"), a = e.target.closest("[data-analyze]");
+        if (w) {
+          var t = w.getAttribute("data-watch"), i = state.watch.indexOf(t);
+          if (i === -1) state.watch.push(t); else state.watch.splice(i, 1);
+          if (state.watch.length) state.selected = state.watch[state.watch.length - 1];
+          renderMarket(); renderWatch(); renderAgent();
+        }
+        if (a) {
+          state.selected = a.getAttribute("data-analyze");
+          if (state.watch.indexOf(state.selected) === -1) state.watch.push(state.selected);
+          renderMarket(); renderWatch(); renderAgent();
+          document.getElementById("agent").scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      });
+      document.getElementById("search").addEventListener("input", function (e) { state.query = e.target.value; renderMarket(); });
+      document.getElementById("sort").addEventListener("change", function (e) { state.sort = e.target.value; renderMarket(); });
+      document.getElementById("theme-chips").addEventListener("click", function (e) {
+        var chip = e.target.closest("[data-theme]"); if (!chip) return;
+        state.theme = chip.getAttribute("data-theme");
+        this.querySelectorAll(".chip").forEach(function (c) { c.classList.toggle("active", c === chip); });
+        renderMarket();
+      });
+
+      /* ============ AGENT ============ */
+      function renderWatch() {
+        var box = document.getElementById("watch-list");
+        document.getElementById("watch-empty").style.display = state.watch.length ? "none" : "block";
+        box.innerHTML = state.watch.map(function (t) {
+          var s = BY[t];
+          return '<button class="watch-item' + (t === state.selected ? " active" : "") + '" type="button" data-sel="' + t + '">' +
+            '<span class="t">' + t + '</span><span class="chg ' + (s.change >= 0 ? "up" : "down") + '">' + fmtPct(s.change) + '</span>' +
+            '<span class="p">' + fmtUSD(s.price) + '</span></button>';
+        }).join("");
+      }
+      document.getElementById("watch-list").addEventListener("click", function (e) {
+        var b = e.target.closest("[data-sel]"); if (!b) return;
+        state.selected = b.getAttribute("data-sel"); renderWatch(); renderAgent();
+      });
+      document.getElementById("watch-all").addEventListener("click", function () {
+        state.watch = ["NVDA", "MSFT", "COIN"]; state.selected = "NVDA"; renderMarket(); renderWatch(); renderAgent();
+      });
+      document.getElementById("watch-clear").addEventListener("click", function () {
+        state.watch = []; renderMarket(); renderWatch(); renderAgent();
+      });
+
+      function momWord(v) { return v >= 70 ? "strong" : v >= 50 ? "moderate" : v >= 35 ? "weakening" : "weak"; }
+      function riskWord(v) { return v >= 70 ? "high — demo prices move wildly" : v >= 45 ? "medium — noticeable price swings" : "low — relatively stable for a stock"; }
+
+      function renderAgent() {
+        var out = document.getElementById("agent-output");
+        if (!state.watch.length) {
+          out.innerHTML = '<span class="agent-tag">STOCKPULSE AGENT</span><h3>Your watchlist is empty</h3>' +
+            '<p>Add at least one stock from the market dashboard, and the agent will explain its momentum, risk, and theme context here — in plain language, without excess jargon.</p>';
+          return;
+        }
+        var s = BY[state.selected] || BY[state.watch[0]];
+        var totalRet = (s.series[s.series.length - 1] / s.series[0] - 1) * 100;
+        var others = state.watch.filter(function (t) { return t !== s.ticker; })
+          .map(function (t) { var o = BY[t]; return "<b>" + t + "</b> (momentum " + o.momentum + ", risk " + o.risk + ")"; }).join(", ");
+        var calm = state.watch.slice().sort(function (a, b) { return BY[a].risk - BY[b].risk; })[0];
+        var wild = state.watch.slice().sort(function (a, b) { return BY[b].risk - BY[a].risk; })[0];
+        var html = '<span class="agent-tag">STOCKPULSE AGENT · SYNTHETIC DEMO DATA</span>' +
+            '<h3>' + s.ticker + ' — ' + s.name + '</h3>' +
+            '<p>' + s.blurb + '</p>' +
+            '<ul>' +
+            '<li><b>Synthetic demo price:</b> ' + fmtUSD(s.price) + ' (' + fmtPct(s.change) + ' over the last step of the generated series).</li>' +
+            '<li><b>30-point synthetic trend:</b> ' + (totalRet >= 0 ? "up" : "down") + ' about ' + Math.abs(totalRet).toFixed(1) + '% across the series.</li>' +
+            '<li><b>Momentum ' + s.momentum + '/100 (' + momWord(s.momentum) + '):</b> ' + (s.momentum >= 50 ? "the demo trend leans upward — a pattern in sample data, not a forecast." : "no strong push in the demo data yet.") + '</li>' +
+            '<li><b>Risk ' + s.risk + '/100 (' + riskWord(s.risk) + '):</b> higher means bigger daily swings to be ready for.</li>' +
+            '</ul>' +
+            (others ? '<p><b>Also on your watchlist:</b> ' + others + '. Calmest: <b>' + calm + '</b>; wildest: <b>' + wild + '</b>. A mix like this helps keep the simulation balanced.</p>' : '<p>Your watchlist has a single name. For a more balanced simulation, add a stock from a different theme — for example a stable Big Tech name and one growth theme.</p>') +
+            '<div class="verdict">Agent takeaway: treat ' + s.ticker + ' as a learning example of the <b>' + s.theme + '</b> theme. These numbers teach market reading — they are not a buy signal. Investment decisions are always yours, and any real version must use live, licensed data.</div>';
+        out.innerHTML = html;
+      }
+
+      /* ============ AGENT PLAN (RULES-BASED) ============ */
+      var planAlloc = null;
+      var GOAL_LABEL = { balanced: "Balanced growth", preserve: "Capital preservation", growth: "Maximum growth (learning)" };
+      var RISK_LABEL = { conservative: "Conservative", moderate: "Moderate", aggressive: "Aggressive" };
+      var HORIZON_LABEL = { short: "Under 1 year", mid: "1–3 years", long: "Over 3 years" };
+      function runPlan() {
+        var goal = document.getElementById("plan-goal").value;
+        var risk = document.getElementById("plan-risk").value;
+        var horizon = document.getElementById("plan-horizon").value;
+        // Base blend from risk tolerance; the goal and the horizon each shift
+        // it, so every combination of the three inputs gets its own ranking.
+        var wMom = risk === "conservative" ? 0.35 : risk === "aggressive" ? 0.75 : 0.55;
+        if (goal === "preserve") wMom -= 0.15;
+        if (goal === "growth") wMom += 0.15;
+        if (horizon === "short") wMom -= 0.15;
+        if (horizon === "long") wMom += 0.15;
+        wMom = Math.max(0.15, Math.min(0.9, wMom));
+        var wCalm = 1 - wMom;
+        var scored = STOCKS.map(function (s) {
+          return { s: s, fit: Math.round(wMom * s.momentum + wCalm * (100 - s.risk)) };
+        }).sort(function (a, b) { return b.fit - a.fit; });
+        var count = goal === "preserve" ? 5 : 4;
+        var cap = goal === "preserve" ? 25 : goal === "growth" ? 40 : 30;
+        var picked = scored.slice(0, count);
+        var pickedTickers = picked.map(function (p) { return p.s.ticker; });
+        // Proposed weights: proportional to fit score, capped per name, then rounded to 0.5 steps.
+        var fitSum = picked.reduce(function (a, p) { return a + p.fit; }, 0) || 1;
+        var weights = {};
+        picked.forEach(function (p) { weights[p.s.ticker] = (p.fit / fitSum) * 100; });
+        var cappedNames = {};
+        for (var iter = 0; iter < 3; iter++) {
+          var excess = 0, over = false;
+          picked.forEach(function (p) {
+            if (weights[p.s.ticker] > cap) { excess += weights[p.s.ticker] - cap; weights[p.s.ticker] = cap; cappedNames[p.s.ticker] = true; over = true; }
+          });
+          if (!over) break;
+          var under = picked.filter(function (p) { return weights[p.s.ticker] < cap; });
+          var uSum = under.reduce(function (a, p) { return a + weights[p.s.ticker]; }, 0) || 1;
+          under.forEach(function (p) { weights[p.s.ticker] += excess * (weights[p.s.ticker] / uSum); });
+        }
+        var wTotal = 0;
+        picked.forEach(function (p) { weights[p.s.ticker] = Math.round(weights[p.s.ticker] * 2) / 2; wTotal += weights[p.s.ticker]; });
+        if (picked.length && wTotal !== 100) weights[picked[0].s.ticker] = Math.max(0, weights[picked[0].s.ticker] + (100 - wTotal));
+        planAlloc = {};
+        STOCKS.forEach(function (s) { planAlloc[s.ticker] = weights[s.ticker] || 0; });
+
+        var rowsHtml = scored.map(function (p) {
+          var sel = pickedTickers.indexOf(p.s.ticker) !== -1;
+          var reason;
+          if (sel) reason = '<span class="tag-sel">SELECTED</span>';
+          else if (p.s.risk >= 45 && risk !== "aggressive") reason = '<span class="tag-off">Risk ' + p.s.risk + ' is high for this brief</span>';
+          else reason = '<span class="tag-off">Lower fit for this brief</span>';
+          return '<tr' + (sel ? "" : ' class="off"') + '><td><b>' + p.s.ticker + '</b></td>' +
+            '<td class="num">' + p.s.momentum + '</td><td class="num">' + p.s.risk + '</td>' +
+            '<td class="num"><b>' + p.fit + '</b></td><td>' + reason + '</td></tr>';
+        }).join("");
+        var top = picked[0].s;
+        var riskiest = picked.slice().sort(function (a, b) { return b.s.risk - a.s.risk; })[0].s;
+        var excluded = scored.slice(count).map(function (p) { return p.s.ticker; }).join(", ");
+        var tradeoff = "<b>" + top.ticker + "</b> fits this brief best (fit " + picked[0].fit + "): momentum " + top.momentum + " at risk " + top.risk + ". " +
+          "The riskiest name kept is <b>" + riskiest.ticker + "</b> (risk " + riskiest.risk + "), " +
+          (cappedNames[riskiest.ticker]
+            ? "capped at " + weights[riskiest.ticker].toFixed(1) + "% by this brief's " + cap + "% single-name cap"
+            : "held to " + weights[riskiest.ticker].toFixed(1) + "%, inside this brief's " + cap + "% single-name cap") +
+          ", so its swings cannot dominate the paper portfolio. " +
+          "Left out: <b>" + excluded + "</b> — each scored lower on fit for this brief" + (risk !== "aggressive" ? " or carried risk your tolerance penalizes" : "") + ". " +
+          "Tilting further toward momentum would raise the demo portfolio's swings; tilting toward calm names would lower its momentum score. This balance is the trade-off your brief implies.";
+        var allocHtml = picked.map(function (p) {
+          return "<li><b>" + p.s.ticker + "</b> — " + weights[p.s.ticker].toFixed(1) + "% · $" + (weights[p.s.ticker] * 10).toFixed(0) + " of the paper $1,000</li>";
+        }).join("");
+        document.getElementById("plan-output").innerHTML =
+          '<div class="plan-steps">' +
+          '<div class="plan-step"><h4>Step 1 — Your brief</h4><p>Goal: <b>' + GOAL_LABEL[goal] + '</b> · Risk tolerance: <b>' + RISK_LABEL[risk] + '</b> · Horizon: <b>' + HORIZON_LABEL[horizon] + '</b>. Fit score = ' + Math.round(wMom * 100) + '% momentum + ' + Math.round(wCalm * 100) + '% calmness (100 − risk). Risk tolerance sets the base blend; the goal and horizon each shift it — preservation and short horizons lean calmer, growth and long horizons lean toward momentum. Single-name cap: ' + cap + '%.</p></div>' +
+          '<div class="plan-step"><h4>Step 2 — Candidate comparison (synthetic demo scores)</h4>' +
+            '<div class="fit-wrap"><table class="fit-table"><thead><tr><th>Stock</th><th class="num">Momentum</th><th class="num">Risk</th><th class="num">Fit</th><th>Verdict</th></tr></thead><tbody>' + rowsHtml + '</tbody></table></div></div>' +
+          '<div class="plan-step"><h4>Step 3 — Trade-offs</h4><p>' + tradeoff + '</p></div>' +
+          '<div class="plan-step"><h4>Step 4 — Proposed paper allocation</h4><ul>' + allocHtml + '</ul>' +
+            '<div style="margin-top:12px; display:flex; gap:10px; align-items:center; flex-wrap:wrap"><button class="btn primary" id="plan-apply" type="button">Apply to Simulator</button><span style="font-size:.82rem; color:var(--ink-2)">Paper simulation only — no real funds, no trades.</span></div></div>' +
+          '</div>' +
+          '<p class="net-note">Rules-based research agent: every number above comes from the scoring formulas published in the Method section, applied to the synthetic demo dataset — not from an AI model or live market data.</p>';
+        document.getElementById("plan-apply").addEventListener("click", function () {
+          if (!planAlloc) return;
+          STOCKS.forEach(function (s) { alloc[s.ticker] = planAlloc[s.ticker]; });
+          document.querySelectorAll("[data-alloc]").forEach(function (inp) { inp.value = alloc[inp.getAttribute("data-alloc")]; });
+          renderPortfolio();
+          document.getElementById("portfolio").scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+      }
+      document.getElementById("plan-form").addEventListener("submit", function (e) { e.preventDefault(); runPlan(); });
+
+      /* ============ PORTFOLIO ============ */
+      var slidersBox = document.getElementById("sliders");
+      slidersBox.innerHTML = STOCKS.map(function (s) {
+        return '<div class="slider-row"><span class="t">' + s.ticker + '<small>' + s.theme + '</small></span>' +
+          '<input type="range" min="0" max="60" step="0.5" value="' + alloc[s.ticker] + '" data-alloc="' + s.ticker + '" aria-label="Allocation ' + s.ticker + '" />' +
+          '<output id="out-' + s.ticker + '"></output></div>';
+      }).join("");
+      slidersBox.addEventListener("input", function (e) {
+        var t = e.target.getAttribute("data-alloc"); if (!t) return;
+        alloc[t] = parseFloat(e.target.value) || 0; renderPortfolio();
+      });
+      document.querySelectorAll("[data-preset]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          var p = b.getAttribute("data-preset");
+          if (p === "equal") STOCKS.forEach(function (s) { alloc[s.ticker] = 12.5; });
+          if (p === "growth") { alloc = { AAPL: 8, NVDA: 24, MSFT: 10, AMZN: 12, META: 14, TSLA: 10, GOOGL: 8, COIN: 14 }; }
+          if (p === "defensive") { alloc = { AAPL: 20, NVDA: 6, MSFT: 24, AMZN: 14, META: 8, TSLA: 0, GOOGL: 20, COIN: 8 }; }
+          if (p === "clear") STOCKS.forEach(function (s) { alloc[s.ticker] = 0; });
+          slidersBox.querySelectorAll("[data-alloc]").forEach(function (inp) { inp.value = alloc[inp.getAttribute("data-alloc")]; });
+          renderPortfolio();
+        });
+      });
+
+      function donutSVG(shares) {
+        var cx = 75, cy = 75, r = 58, sw = 22, circ = 2 * Math.PI * r, off = 0, parts = "";
+        shares.forEach(function (sh) {
+          if (sh.pct <= 0) return;
+          var len = (sh.pct / 100) * circ;
+          parts += '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="' + COLORS[sh.ticker] + '" stroke-width="' + sw + '" stroke-dasharray="' + Math.max(0, len - 2) + " " + (circ - len + 2) + '" stroke-dashoffset="' + (-off) + '" transform="rotate(-90 ' + cx + " " + cy + ')"/>';
+          off += len;
+        });
+        if (!parts) parts = '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="var(--line)" stroke-width="' + sw + '"/>';
+        return parts + '<text x="' + cx + '" y="' + (cy - 2) + '" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="15" font-weight="600" fill="var(--ink)">$1,000</text>' +
+               '<text x="' + cx + '" y="' + (cy + 16) + '" text-anchor="middle" font-size="9" fill="var(--ink-3)">SIMULATION</text>';
+      }
+
+      function renderPortfolio() {
+        var total = STOCKS.reduce(function (a, s) { return a + alloc[s.ticker]; }, 0);
+        var shares = STOCKS.map(function (s) {
+          return { ticker: s.ticker, pct: total > 0 ? (alloc[s.ticker] / total) * 100 : 0, usd: total > 0 ? (alloc[s.ticker] / total) * 1000 : 0 };
+        });
+        STOCKS.forEach(function (s) {
+          var o = document.getElementById("out-" + s.ticker);
+          var sh = shares.filter(function (x) { return x.ticker === s.ticker; })[0];
+          o.textContent = sh.pct.toFixed(1) + "% · $" + sh.usd.toFixed(0);
+        });
+        document.getElementById("total-warn").textContent = total === 0 ? "Move at least one slider to start the simulation." :
+          (total !== 100 ? "Sliders total " + total + "% — automatically normalized to 100% in the summary." : "");
+        // scores
+        var hhi = shares.reduce(function (a, sh) { return a + Math.pow(sh.pct / 100, 2); }, 0);
+        var divScore = total > 0 ? Math.round((1 - (hhi - 1 / 8) / (1 - 1 / 8)) * 100) : 0;
+        var wRisk = 0, wMom = 0;
+        shares.forEach(function (sh) { wRisk += (sh.pct / 100) * BY[sh.ticker].risk; wMom += (sh.pct / 100) * BY[sh.ticker].momentum; });
+        document.getElementById("div-score").textContent = divScore + " / 100";
+        document.getElementById("div-bar").style.width = divScore + "%";
+        document.getElementById("risk-score").textContent = Math.round(wRisk) + " / 100";
+        document.getElementById("risk-bar").style.width = Math.round(wRisk) + "%";
+        document.getElementById("mom-score").textContent = Math.round(wMom) + " / 100";
+        document.getElementById("mom-bar").style.width = Math.round(wMom) + "%";
+        document.getElementById("donut").innerHTML = donutSVG(shares);
+        document.getElementById("legend").innerHTML = shares.filter(function (sh) { return sh.pct > 0; })
+          .sort(function (a, b) { return b.pct - a.pct; })
+          .map(function (sh) { return '<div><span class="dot" style="background:' + COLORS[sh.ticker] + '"></span><b>' + sh.ticker + '</b> ' + sh.pct.toFixed(1) + '%<span class="amt">$' + sh.usd.toFixed(0) + '</span></div>'; }).join("") || '<span style="color:var(--ink-3)">No allocation yet.</span>';
+        // rebalance tips
+        var tips = [];
+        if (total > 0) {
+          var top = shares.slice().sort(function (a, b) { return b.pct - a.pct; })[0];
+          if (top.pct > 40) tips.push("<b>" + top.ticker + "</b> holds " + top.pct.toFixed(0) + "% of the portfolio — above the comfortable 40% limit. Consider spreading into other themes.");
+          if (wRisk > 65) tips.push("Weighted risk is high (" + Math.round(wRisk) + "/100). Adding more stable names like MSFT/AAPL in the simulation would lower it.");
+          if (divScore < 50) tips.push("Diversification is still low (" + divScore + "/100). Equal Weight is a safer learning starting point than concentrating in 1–2 stocks.");
+          var zeroCount = shares.filter(function (sh) { return sh.pct === 0; }).length;
+          if (zeroCount >= 4 && divScore >= 50) tips.push("You are only using " + (8 - zeroCount) + " of 8 stocks — a valid concentrated strategy, as long as you know the risk is more concentrated too.");
+          if (!tips.length) tips.push("The simulation structure looks balanced: no single stock dominates, weighted risk " + Math.round(wRisk) + "/100, momentum " + Math.round(wMom) + "/100. Keep the habit of reviewing your allocation regularly.");
+        } else {
+          tips.push("No allocation yet. Try the Equal Weight preset to see how the diversification score works.");
+        }
+        document.getElementById("rebalance-list").innerHTML = tips.map(function (t) { return "<li>" + t + "</li>"; }).join("");
+        renderStrategy(shares, divScore, Math.round(wRisk), Math.round(wMom));
+      }
+
+      /* ============ STRATEGY CARD ============ */
+      var lastSummary = "";
+      function renderStrategy(shares, divScore, wRisk, wMom) {
+        var rows = shares.filter(function (sh) { return sh.pct > 0; }).sort(function (a, b) { return b.pct - a.pct; });
+        document.getElementById("strategy-table").innerHTML = rows.length ? rows.map(function (sh) {
+          return "<tr><td>" + sh.ticker + " — " + BY[sh.ticker].theme + "</td><td>" + sh.pct.toFixed(1) + "% · $" + sh.usd.toFixed(0) + "</td></tr>";
+        }).join("") : '<tr><td colspan="2">No allocation yet — adjust the portfolio sliders first.</td></tr>';
+        document.getElementById("strategy-foot").textContent = "Diversification " + divScore + "/100 · Risk " + wRisk + "/100 · Momentum " + wMom + "/100 · Educational simulation, not financial advice.";
+        lastSummary = "StockPulse Strategy Card — Paper $1,000 Portfolio (synthetic demo dataset)\n" +
+          (rows.length ? rows.map(function (sh) { return "• " + sh.ticker + " (" + BY[sh.ticker].theme + "): " + sh.pct.toFixed(1) + "% · $" + sh.usd.toFixed(0); }).join("\n") : "• No allocation yet") +
+          "\nDiversification " + divScore + "/100 · Risk " + wRisk + "/100 · Momentum " + wMom + "/100" +
+          "\nBuilt with StockPulse Agent for Base Stocks Maxxing. Educational simulation — not financial advice. #Base #StocksMaxxing #BuildInPublic";
+      }
+      document.getElementById("copy-btn").addEventListener("click", function () {
+        var status = document.getElementById("copy-status");
+        function done() { status.textContent = "Copied! Paste it into your X post."; setTimeout(function () { status.textContent = ""; }, 3500); }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(lastSummary).then(done, function () { fallbackCopy(); });
+        } else fallbackCopy();
+        function fallbackCopy() {
+          var ta = document.createElement("textarea");
+          ta.value = lastSummary; ta.style.position = "fixed"; ta.style.opacity = "0";
+          document.body.appendChild(ta); ta.select();
+          try { document.execCommand("copy"); done(); } catch (e) { status.textContent = "Auto-copy failed — copy manually from the strategy card."; }
+          document.body.removeChild(ta);
+        }
+      });
+
+      /* ============ BASE NETWORK (LIVE READ-ONLY RPC) ============ */
+      var BASE_RPC = "https://mainnet.base.org";
+      function rpcCall(method, params) {
+        var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+        var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 8000) : null;
+        function done() { if (timer) { clearTimeout(timer); timer = null; } }
+        return fetch(BASE_RPC, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: method, params: params || [] }),
+          signal: ctrl ? ctrl.signal : undefined
+        }).then(function (r) {
+          if (!r.ok) throw new Error("http " + r.status);
+          return r.json();
+        }).then(function (j) {
+          done();
+          if (j.error) throw new Error("rpc error");
+          return j.result;
+        }, function (e) { done(); throw e; });
+      }
+      var netStatus = document.getElementById("net-status");
+      var netBlock = document.getElementById("net-block");
+      var netGas = document.getElementById("net-gas");
+      function refreshNet() {
+        netStatus.textContent = "Checking…"; netStatus.className = "v";
+        // Settle each call independently so a partial result is still shown.
+        function settle(p) { return p.then(function (v) { return { ok: true, v: v }; }, function () { return { ok: false }; }); }
+        return Promise.all([settle(rpcCall("eth_blockNumber")), settle(rpcCall("eth_gasPrice"))]).then(function (res) {
+          var any = false;
+          if (res[0].ok) { netBlock.textContent = "#" + parseInt(res[0].v, 16).toLocaleString("en-US"); any = true; }
+          if (res[1].ok) {
+            var gwei = parseInt(res[1].v, 16) / 1e9;
+            netGas.textContent = (gwei < 0.01 ? gwei.toFixed(4) : gwei.toFixed(3)) + " gwei";
+            any = true;
+          }
+          if (any) { netStatus.textContent = "Live ✓"; netStatus.className = "v ok"; }
+          else { netStatus.textContent = "Unavailable"; netStatus.className = "v bad"; netBlock.textContent = "—"; netGas.textContent = "—"; }
+        });
+      }
+      document.getElementById("net-refresh").addEventListener("click", refreshNet);
+      refreshNet();
+      setInterval(refreshNet, 30000);
+
+      /* ============ WALLET (READ-ONLY) ============ */
+      var walletBtn = document.getElementById("wallet-btn");
+      var walletStatus = document.getElementById("wallet-status");
+      var walletActions = document.getElementById("wallet-actions");
+      var walletScan = document.getElementById("wallet-scan");
+      var walletSwitch = document.getElementById("wallet-switch");
+      var walletAddr = null, walletChain = null;
+      function shortAddr(a) { return a.slice(0, 6) + "…" + a.slice(-4); }
+      function resetWalletUI(msg) {
+        walletAddr = null; walletChain = null;
+        walletActions.classList.remove("show");
+        walletBtn.disabled = false; walletBtn.textContent = "Connect Wallet (Read-Only)";
+        if (msg) walletStatus.textContent = msg;
+      }
+      function renderWallet() {
+        if (!walletAddr) return;
+        var isBase = walletChain === 8453;
+        walletBtn.disabled = true; walletBtn.textContent = "Wallet Connected (Read-Only)";
+        walletActions.classList.add("show");
+        walletScan.href = "https://basescan.org/address/" + walletAddr;
+        walletSwitch.style.display = isBase ? "none" : "";
+        walletStatus.innerHTML = 'Connected: <span class="mono">' + shortAddr(walletAddr) + '</span><br>' +
+          (isBase ? 'Network: <span class="ok">Base Mainnet (8453) ✓</span>'
+                  : 'Network: <span class="bad">chain ' + walletChain + ' — not Base</span>. Use “Switch to Base” below.') +
+          '<br>ETH balance on Base: <span class="mono" id="wallet-bal">checking…</span>' +
+          '<br>Read-only mode — no signatures, transactions, deposits, or trades are ever requested.';
+        rpcCall("eth_getBalance", [walletAddr, "latest"]).then(function (hex) {
+          var el = document.getElementById("wallet-bal");
+          if (el) el.textContent = (Number(BigInt(hex)) / 1e18).toFixed(4) + " ETH";
+        }).catch(function () {
+          var el = document.getElementById("wallet-bal");
+          if (el) el.textContent = "unavailable (Base RPC unreachable)";
+        });
+      }
+      walletBtn.addEventListener("click", function () {
+        if (!window.ethereum) {
+          walletStatus.innerHTML = 'No browser wallet detected. Install <a href="https://metamask.io/download/" target="_blank" rel="noopener">MetaMask</a> or another EVM wallet, then try again. (On this demo page, all other features work without a wallet.)';
+          return;
+        }
+        walletBtn.disabled = true; walletBtn.textContent = "Connecting…";
+        window.ethereum.request({ method: "eth_requestAccounts" }).then(function (accounts) {
+          if (!accounts || !accounts.length) throw new Error("empty");
+          walletAddr = accounts[0];
+          return window.ethereum.request({ method: "eth_chainId" });
+        }).then(function (chainId) {
+          walletChain = parseInt(chainId, 16);
+          renderWallet();
+        }).catch(function () {
+          resetWalletUI("Connection cancelled or failed. No signature/transaction was requested — try again anytime.");
+        });
+      });
+      walletSwitch.addEventListener("click", function () {
+        if (!window.ethereum) return;
+        function afterSwitch() {
+          return window.ethereum.request({ method: "eth_chainId" })
+            .then(function (cid) { walletChain = parseInt(cid, 16); renderWallet(); });
+        }
+        window.ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x2105" }] })
+          .then(afterSwitch)
+          .catch(function (err) {
+            if (err && err.code === 4902) {
+              // Base is not added to this wallet yet — offer to add it, then re-read the chain.
+              window.ethereum.request({ method: "wallet_addEthereumChain", params: [{
+                chainId: "0x2105",
+                chainName: "Base",
+                nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
+                rpcUrls: ["https://mainnet.base.org"],
+                blockExplorerUrls: ["https://basescan.org"]
+              }] }).then(afterSwitch).catch(function () {
+                walletStatus.innerHTML += "<br>Adding the Base network was rejected in the wallet — you can add or switch networks manually in your wallet app.";
+              });
+            } else {
+              walletStatus.innerHTML += "<br>The switch request was rejected in the wallet — you can also switch networks manually in your wallet app.";
+            }
+          });
+      });
+      document.getElementById("wallet-disconnect").addEventListener("click", function () {
+        resetWalletUI("Wallet disconnected in this page. Your wallet app may still list this site as connected until you revoke it there. All other features keep working without a wallet.");
+      });
+      if (window.ethereum && window.ethereum.on) {
+        window.ethereum.on("accountsChanged", function (accs) {
+          if (accs && accs.length) { walletAddr = accs[0]; renderWallet(); }
+          else resetWalletUI("Wallet account disconnected. Connect again anytime — read-only, no signatures.");
+        });
+        window.ethereum.on("chainChanged", function (cid) {
+          walletChain = parseInt(cid, 16);
+          if (walletAddr) renderWallet();
+        });
+      }
+
+      /* ============ INIT ============ */
+      renderMarket(); renderWatch(); renderAgent(); renderPortfolio(); runPlan();
+    </script>
+  </body>
+</html>
